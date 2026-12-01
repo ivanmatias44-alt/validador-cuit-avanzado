@@ -1,62 +1,793 @@
-<div class="p-6 sm:p-8 bg-[#fafaf8]">
-  <h2 class="text-sm font-semibold text-[#181815] mb-3">
-    Cargar imagen de constancia o tarjeta con CUIT
-  </h2>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Validador CUIT/CUIL Avanzado</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuentes Inter y JetBrains Mono para números monoespaciados -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            cream: {
+              bg: '#fcfcfa',
+              card: '#ffffff',
+              subtle: '#f4f4f0',
+              border: '#e5e5e0',
+              text: '#181815',
+              muted: '#5c5c55',
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-[#fcfcfa] text-[#181815] font-sans antialiased min-h-screen flex flex-col justify-between selection:bg-[#181815] selection:text-white relative overflow-x-hidden">
 
-  <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-    <input
-      type="file"
-      id="cuit-file-input"
-      class="block w-full text-sm text-[#4a4a44] file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-medium file:bg-[#ecece6] file:text-[#181815] hover:file:bg-[#e2e2da]"
-    />
-    <button
-      type="button"
-      id="upload-cuit-btn"
-      class="px-5 py-2.5 text-sm font-medium bg-[#181815] text-white rounded-xl hover:bg-[#2e2e29] shrink-0"
-    >
-      Guardar archivo
-    </button>
+  <!-- Barra Superior / Breadcrumb Strip (inspirada en la captura) -->
+  <nav aria-label="Breadcrumb" class="sticky top-0 z-30 w-full bg-[#fdfdfb]/95 backdrop-blur-xs border-b border-[#ecece7]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-12 flex items-center justify-between gap-3">
+      <!-- Izquierda: Botón sutil de panel/menú + migas de pan -->
+      <div class="flex items-center gap-2.5 min-w-0 text-sm">
+        <button
+          type="button"
+          id="nav-drawer-btn"
+          onclick="toggleQuickNav()"
+          aria-expanded="false"
+          aria-label="Alternar navegación rápida"
+          class="p-1.5 rounded-lg text-[#5c5c55] hover:text-[#181815] hover:bg-[#f4f4f0] transition-colors shrink-0">
+          <!-- Icono de barra lateral / panel izquierdo -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="4" width="18" height="16" rx="2" ry="2"></rect>
+            <line x1="9" y1="4" x2="9" y2="20"></line>
+          </svg>
+        </button>
+
+        <ol class="flex items-center gap-1.5 min-w-0 truncate text-[13px] sm:text-sm">
+          <li>
+            <a href="#top" onclick="switchMode('validar')" class="text-[#5c5c55] hover:text-[#181815] transition-colors">
+              Inicio
+            </a>
+          </li>
+          <li aria-hidden="true" class="text-[#9e9e95] flex items-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+            </svg>
+          </li>
+          <li>
+            <a href="#herramienta" onclick="switchMode('generar')" class="text-[#5c5c55] hover:text-[#181815] transition-colors">
+              Calculadoras
+            </a>
+          </li>
+          <li aria-hidden="true" class="text-[#9e9e95] flex items-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+            </svg>
+          </li>
+          <li class="font-medium text-[#181815] truncate">
+            Validador de CUIT
+          </li>
+        </ol>
+      </div>
+
+      <!-- Derecha: Icono de búsqueda sutil -->
+      <div class="flex items-center shrink-0">
+        <button
+          type="button"
+          onclick="focusSearchInput()"
+          title="Ir al campo de CUIT"
+          aria-label="Buscar o enfocar CUIT"
+          class="p-1.5 rounded-lg text-[#5c5c55] hover:text-[#181815] hover:bg-[#f4f4f0] transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra desplegable opcional al tocar el botón izquierdo -->
+    <div id="quick-nav-drawer" class="hidden border-t border-[#ecece7] bg-[#fcfcfa]">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+        <span class="text-[#7a7a70] mr-1">Accesos rápidos:</span>
+        <button type="button" onclick="switchMode('validar'); focusSearchInput();" class="px-3 py-1 rounded-lg bg-white border border-[#e5e5e0] text-[#181815] hover:border-[#181815] transition-colors">
+          Validar CUIT/CUIL
+        </button>
+        <button type="button" onclick="switchMode('generar');" class="px-3 py-1 rounded-lg bg-white border border-[#e5e5e0] text-[#181815] hover:border-[#181815] transition-colors">
+          Generar por DNI
+        </button>
+        <a href="#carga-archivo" class="px-3 py-1 rounded-lg bg-white border border-[#e5e5e0] text-[#181815] hover:border-[#181815] transition-colors">
+          Cargar archivo
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Curvas orgánicas sutiles de fondo detrás del área de la tarjeta -->
+  <div aria-hidden="true" class="pointer-events-none fixed inset-x-0 top-12 bottom-0 -z-10 overflow-hidden">
+    <svg class="w-full h-full opacity-75" viewBox="0 0 1440 900" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+      <path d="M-120 520C180 390 460 660 820 490C1120 350 1320 470 1560 360" stroke="#f0efe9" stroke-width="1.5"/>
+      <path d="M-80 690C250 560 540 780 910 610C1190 480 1360 590 1580 510" stroke="#f3f2ec" stroke-width="1.5"/>
+      <ellipse cx="720" cy="460" rx="540" ry="260" stroke="#f4f3ed" stroke-width="1.2"/>
+    </svg>
   </div>
 
-  <p class="text-xs text-[#7a7a70] mt-2">Tamaño máximo: 20 MB.</p>
-  <p id="upload-status" class="text-sm text-[#4a4a44] mt-3"></p>
-</div>
+  <!-- Contenedor Principal -->
+  <main id="top" class="w-full max-w-3xl mx-auto px-4 sm:px-6 pt-9 pb-12 sm:pt-14">
+    
+    <!-- Encabezado -->
+    <header class="mb-8 sm:mb-10">
+      <h1 class="text-3xl sm:text-[42px] font-bold tracking-[-0.025em] leading-[1.15] text-[#141412] mb-3">
+        Validador CUIT/CUIL Avanzado
+      </h1>
+      <p class="text-base sm:text-[18px] text-[#5c5c55] leading-relaxed">
+        Pegá un CUIT o CUIL y te decimos si es válido, de qué tipo es y cuál es su dígito verificador.
+      </p>
+    </header>
 
-<script type="module">
-  import { upload } from 'https://esm.sh/@vercel/blob/client';
+    <!-- Tarjeta Principal -->
+    <section id="herramienta" class="bg-white border border-[#e5e5e0] rounded-2xl shadow-[0_2px_14px_rgba(24,24,21,0.025)] overflow-hidden transition-all">
+      
+      <!-- Barra Superior de la Tarjeta (Label + Toggle Validar/Generar) -->
+      <div class="p-6 sm:p-8 pb-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+          <label id="main-input-label" for="cuit-input" class="text-sm font-medium text-[#5c5c55]">
+            CUIT o CUIL
+          </label>
 
-  const MAX_BYTES = 20 * 1024 * 1024;
-  const fileInput = document.getElementById('cuit-file-input');
-  const uploadBtn = document.getElementById('upload-cuit-btn');
-  const statusEl = document.getElementById('upload-status');
+          <!-- Switch / Toggle Validar vs Generar -->
+          <div class="inline-flex bg-[#f4f4f0] p-1 rounded-xl border border-[#e8e8e2] self-start sm:self-auto" role="tablist">
+            <button 
+              type="button" 
+              id="tab-validar" 
+              role="tab"
+              aria-selected="true"
+              onclick="switchMode('validar')"
+              class="px-4 py-1.5 text-sm font-medium rounded-lg transition-all duration-150 bg-white text-[#181815] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
+              Validar
+            </button>
+            <button 
+              type="button" 
+              id="tab-generar" 
+              role="tab"
+              aria-selected="false"
+              onclick="switchMode('generar')"
+              class="px-4 py-1.5 text-sm font-medium rounded-lg transition-all duration-150 text-[#66665e] hover:text-[#181815]">
+              Generar
+            </button>
+          </div>
+        </div>
 
-  uploadBtn.addEventListener('click', async () => {
-    const file = fileInput.files?.[0];
+        <!-- ==================== MODO 1: VALIDAR ==================== -->
+        <div id="panel-validar" class="space-y-4">
+          <div class="relative">
+            <input 
+              type="text" 
+              id="cuit-input" 
+              inputmode="numeric"
+              maxlength="13"
+              placeholder="20-12345678-6" 
+              autocomplete="off"
+              class="w-full font-mono text-base sm:text-lg tracking-wider px-4 py-3.5 bg-white border border-[#e2e2dc] rounded-xl text-[#181815] placeholder-[#9e9e95] focus:outline-none focus:border-[#181815] focus:ring-2 focus:ring-[#181815]/10 transition-all"
+            />
+            <!-- Botón limpiar input -->
+            <button 
+              type="button" 
+              id="clear-cuit-btn"
+              onclick="clearValidation()"
+              title="Limpiar campo"
+              class="hidden absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-[#8a8a80] hover:text-[#181815] rounded-lg hover:bg-[#f4f4f0] transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+              </svg>
+            </button>
+          </div>
 
-    if (!file) {
-      statusEl.textContent = 'Seleccioná un archivo primero.';
-      return;
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-0.5">
+            <p class="text-sm text-[#5c5c55]">
+              Escribí o pegá un CUIT o CUIL de 11 dígitos.
+            </p>
+            <button 
+              type="button"
+              onclick="handleManualValidate()"
+              class="px-4 py-2 text-sm font-medium bg-[#181815] text-white rounded-xl hover:bg-[#2e2e29] active:scale-[0.99] transition-all">
+              Verificar ahora
+            </button>
+          </div>
+
+          <!-- Contenedor de Resultado de Validación -->
+          <div id="validation-result" class="hidden pt-2">
+            <!-- El contenido se inyecta dinámicamente según validez -->
+          </div>
+        </div>
+
+        <!-- ==================== MODO 2: GENERAR ==================== -->
+        <div id="panel-generar" class="hidden space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Tipo de Persona / Prefijo -->
+            <div>
+              <label for="gen-type" class="block text-xs font-medium uppercase tracking-wider text-[#66665e] mb-1.5">
+                Tipo de contribuyente
+              </label>
+              <select 
+                id="gen-type" 
+                onchange="generateCuit()"
+                class="w-full px-3.5 py-3 bg-white border border-[#e2e2dc] rounded-xl text-sm font-medium text-[#181815] focus:outline-none focus:border-[#181815] focus:ring-2 focus:ring-[#181815]/10 transition-all">
+                <option value="20">Persona Física — Masculino (20)</option>
+                <option value="27">Persona Física — Femenino (27)</option>
+                <option value="30">Persona Jurídica — Empresa (30)</option>
+                <option value="24">Persona Física — Especial (24)</option>
+              </select>
+            </div>
+
+            <!-- Ingreso de DNI / Número base -->
+            <div>
+              <label for="gen-dni" class="block text-xs font-medium uppercase tracking-wider text-[#66665e] mb-1.5">
+                DNI o Número Base (7 u 8 dígitos)
+              </label>
+              <input 
+                type="text" 
+                id="gen-dni" 
+                inputmode="numeric"
+                maxlength="8"
+                placeholder="Ej: 12345678"
+                oninput="generateCuit()"
+                class="w-full font-mono px-3.5 py-3 bg-white border border-[#e2e2dc] rounded-xl text-sm text-[#181815] placeholder-[#9e9e95] focus:outline-none focus:border-[#181815] focus:ring-2 focus:ring-[#181815]/10 transition-all"
+              />
+            </div>
+          </div>
+
+          <!-- Resultado del Generador -->
+          <div id="generator-result" class="bg-[#fcfcfa] border border-[#e5e5e0] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <span class="text-xs font-medium text-[#66665e] block mb-1">CUIT/CUIL Generado</span>
+              <div id="generated-cuit-display" class="font-mono text-2xl sm:text-3xl font-medium tracking-wider text-[#66665e]">
+                -- -------- -
+              </div>
+              <p id="generated-cuit-note" class="text-xs text-[#66665e] mt-1">
+                Ingresá un número de 7 u 8 dígitos para calcular el dígito verificador.
+              </p>
+            </div>
+            <button 
+              type="button" 
+              id="copy-generated-btn"
+              disabled
+              onclick="copyGeneratedCuit()"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium border border-[#181815] text-[#181815] rounded-xl hover:bg-[#181815] hover:text-white disabled:opacity-40 disabled:pointer-events-none transition-all">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              <span id="copy-btn-text">Copiar CUIT</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Divisor Horizontal -->
+      <hr class="border-[#ecece7]">
+
+      <!-- Sección Inferior: Ejemplo (Visible en modo Validar) -->
+      <div id="example-section" class="p-6 sm:p-8 bg-white">
+        <span class="block text-sm font-medium text-[#5c5c55] mb-2.5">
+          Ejemplo
+        </span>
+        <div class="font-mono text-3xl sm:text-[48px] font-normal leading-tight tracking-wider text-[#66665e] mb-3.5 select-all">
+          20-12345678-6
+        </div>
+        <p class="text-sm text-[#5c5c55] mb-5">
+          Así se ve un CUIT válido: 20, el DNI y un verificador.
+        </p>
+        <button 
+          type="button" 
+          onclick="tryExampleCuit()"
+          class="px-5 py-2.5 text-sm font-medium text-[#181815] bg-white border-[1.5px] border-[#262622] rounded-xl hover:bg-[#181815] hover:text-white hover:border-[#181815] active:scale-[0.99] transition-all">
+          Probar con este CUIT
+        </button>
+      </div>
+
+      <!-- Divisor Horizontal -->
+      <hr class="border-[#ecece7]">
+
+      <!-- ==================== SECCIÓN SUBIDA DE ARCHIVO A VERCEL BLOB ==================== -->
+      <div id="carga-archivo" class="p-6 sm:p-8 bg-[#fcfcfa]/80">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-medium text-[#181815]">
+            Cargar imagen de constancia o tarjeta con CUIT
+          </h2>
+          <span class="text-xs text-[#7a7a70]">Tamaño máximo: 20 MB</span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <input
+            type="file"
+            id="cuit-file-input"
+            class="block w-full text-sm text-[#4a4a44] bg-white border border-[#e2e2dc] rounded-xl px-3 py-2 file:mr-3 file:py-1.5 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-[#f4f4f0] file:text-[#181815] hover:file:bg-[#e8e8e2] transition-all"
+          />
+          <button
+            type="button"
+            id="upload-cuit-btn"
+            class="px-5 py-2.5 text-sm font-medium bg-[#181815] text-white rounded-xl hover:bg-[#2e2e29] active:scale-[0.99] transition-all shrink-0">
+            Guardar archivo
+          </button>
+        </div>
+
+        <p id="upload-status" class="text-sm text-[#5c5c55] mt-3"></p>
+      </div>
+
+    </section>
+
+    <!-- Nota al Pie Oficial -->
+    <footer class="mt-6 px-1">
+      <p class="text-sm text-[#5c5c55] leading-relaxed">
+        Valida la estructura y el dígito verificador con el algoritmo de ARCA. No consulta si el CUIT está inscripto.
+      </p>
+    </footer>
+
+  </main>
+
+  <!-- Toast flotante para notificaciones (ej. Copiado al portapapeles) -->
+  <div id="toast-notification" class="fixed bottom-5 right-5 z-50 transform translate-y-16 opacity-0 pointer-events-none transition-all duration-300 bg-[#181815] text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2">
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-emerald-400" viewBox="0 0 20 20" fill="currentColor">
+      <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+    </svg>
+    <span id="toast-message">CUIT copiado al portapapeles</span>
+  </div>
+
+  <script>
+    /**
+     * Multiplicadores oficiales de ARCA / AFIP para cálculo de Módulo 11
+     */
+    const MULTIPLIERS = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+
+    /**
+     * Diccionario descriptivo de tipos de entidad según prefijo
+     */
+    const PREFIX_TYPES = {
+      '20': 'Persona Física — Masculino',
+      '23': 'Persona Física — Ambos sexos / Prefijo modificado',
+      '24': 'Persona Física — Ambos sexos / Prefijo modificado',
+      '27': 'Persona Física — Femenino',
+      '30': 'Persona Jurídica — Empresa / Sociedad',
+      '33': 'Persona Jurídica — Empresa / Prefijo modificado',
+      '34': 'Persona Jurídica — Empresa / Prefijo modificado'
+    };
+
+    // Referencias DOM
+    const cuitInput = document.getElementById('cuit-input');
+    const clearCuitBtn = document.getElementById('clear-cuit-btn');
+    const validationResultDiv = document.getElementById('validation-result');
+
+    /**
+     * Alterna la barra superior de accesos rápidos
+     */
+    function toggleQuickNav() {
+      const drawer = document.getElementById('quick-nav-drawer');
+      const btn = document.getElementById('nav-drawer-btn');
+      const isHidden = drawer.classList.contains('hidden');
+      drawer.classList.toggle('hidden', !isHidden);
+      btn.setAttribute('aria-expanded', String(isHidden));
     }
 
-    if (file.size > MAX_BYTES) {
-      statusEl.textContent = 'El archivo supera el límite de 20 MB.';
-      return;
+    /**
+     * Enfoca la caja principal de CUIT o DNI según el modo activo
+     */
+    function focusSearchInput() {
+      const generarVisible = !document.getElementById('panel-generar').classList.contains('hidden');
+      if (generarVisible) {
+        document.getElementById('gen-dni').focus();
+      } else {
+        cuitInput.focus();
+      }
     }
 
-    try {
-      uploadBtn.disabled = true;
-      statusEl.textContent = 'Subiendo archivo...';
-
-      const blob = await upload(file.name, file, {
-        access: 'public',
-        handleUploadUrl: '/api/upload',
-      });
-
-      statusEl.innerHTML = `Archivo guardado: <a href="${blob.url}" target="_blank" rel="noopener noreferrer" class="underline font-medium">${blob.pathname}</a>`;
-    } catch (error) {
-      statusEl.textContent = `Error al subir: ${error.message}`;
-    } finally {
-      uploadBtn.disabled = false;
+    /**
+     * Calcula el dígito verificador esperado para los primeros 10 dígitos (XX + 8 dígitos)
+     * siguiendo la especificación oficial Módulo 11 de ARCA.
+     */
+    function calculateCheckDigit(firstTenDigits) {
+      let sum = 0;
+      for (let i = 0; i < 10; i++) {
+        sum += parseInt(firstTenDigits[i], 10) * MULTIPLIERS[i];
+      }
+      const remainder = sum % 11;
+      if (remainder === 0) return 0;
+      if (remainder === 1) return 9;
+      return 11 - remainder;
     }
-  });
-</script>
+
+    /**
+     * Valida una cadena numérica limpia de 11 dígitos como CUIT/CUIL
+     */
+    function validateCuitAlgorithm(rawInput) {
+      const digits = rawInput.replace(/\D/g, '');
+      
+      if (digits.length !== 11) {
+        return {
+          complete: false,
+          valid: false,
+          digits
+        };
+      }
+
+      const prefix = digits.substring(0, 2);
+      const body = digits.substring(2, 10);
+      const inputCheckDigit = parseInt(digits[10], 10);
+      const firstTen = digits.substring(0, 10);
+
+      // Cálculo oficial
+      const expectedCheckDigit = calculateCheckDigit(firstTen);
+      
+      // Verificar si el prefijo es uno de los oficialmente asignados por ARCA
+      const validPrefixes = ['20', '23', '24', '27', '30', '33', '34'];
+      const isPrefixValid = validPrefixes.includes(prefix);
+      const isDigitMatch = inputCheckDigit === expectedCheckDigit;
+      const isValid = isPrefixValid && isDigitMatch;
+
+      // Formatear DNI quitando ceros a la izquierda para lectura natural
+      const dniFormatted = parseInt(body, 10).toLocaleString('es-AR');
+      const entityType = PREFIX_TYPES[prefix] || 'Prefijo no estándar (' + prefix + ')';
+
+      return {
+        complete: true,
+        valid: isValid,
+        formatted: `${prefix}-${body}-${inputCheckDigit}`,
+        suggestedFormatted: `${prefix}-${body}-${expectedCheckDigit}`,
+        prefix,
+        body,
+        dniFormatted,
+        inputCheckDigit,
+        expectedCheckDigit,
+        isPrefixValid,
+        isDigitMatch,
+        entityType
+      };
+    }
+
+    /**
+     * Formatea dinámicamente el texto ingresado en formato XX-XXXXXXXX-X
+     */
+    function formatCuitString(value) {
+      const digits = value.replace(/\D/g, '').slice(0, 11);
+      if (digits.length <= 2) {
+        return digits;
+      }
+      if (digits.length <= 10) {
+        return `${digits.slice(0, 2)}-${digits.slice(2)}`;
+      }
+      return `${digits.slice(0, 2)}-${digits.slice(2, 10)}-${digits.slice(10, 11)}`;
+    }
+
+    /**
+     * Renderiza el resultado de la validación en pantalla
+     */
+    function renderValidationResult(result, forceIncompleteError = false) {
+      if (!result.complete) {
+        if (forceIncompleteError) {
+          validationResultDiv.classList.remove('hidden');
+          validationResultDiv.innerHTML = `
+            <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm flex items-center gap-3">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-amber-600 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+              </svg>
+              <span>Faltan dígitos: ingresaste <strong>${result.digits.length}</strong> de <strong>11</strong> dígitos requeridos.</span>
+            </div>
+          `;
+        } else {
+          validationResultDiv.classList.add('hidden');
+          validationResultDiv.innerHTML = '';
+        }
+        return;
+      }
+
+      validationResultDiv.classList.remove('hidden');
+
+      if (result.valid) {
+        validationResultDiv.innerHTML = `
+          <div class="p-4 sm:p-5 rounded-xl bg-emerald-50/70 border border-emerald-200 transition-all">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3.5 mb-3.5 border-b border-emerald-200/70">
+              <div class="flex items-center gap-2.5">
+                <span class="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                  </svg>
+                </span>
+                <span class="font-semibold text-emerald-950 text-base">CUIT / CUIL Válido</span>
+              </div>
+              <button 
+                type="button" 
+                onclick="copyText('${result.formatted}', 'CUIT válido copiado')"
+                class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-white border border-emerald-200 text-emerald-900 hover:bg-emerald-100/60 transition-colors">
+                Copiar ${result.formatted}
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+              <div class="bg-white/80 p-3 rounded-lg border border-emerald-100">
+                <span class="block text-xs text-[#5c5c55] mb-0.5">Tipo de entidad</span>
+                <span class="font-medium text-[#181815]">${result.entityType}</span>
+              </div>
+              <div class="bg-white/80 p-3 rounded-lg border border-emerald-100">
+                <span class="block text-xs text-[#5c5c55] mb-0.5">DNI / Número base</span>
+                <span class="font-mono font-semibold text-[#181815]">${result.dniFormatted}</span>
+              </div>
+              <div class="bg-white/80 p-3 rounded-lg border border-emerald-100">
+                <span class="block text-xs text-[#5c5c55] mb-0.5">Dígito verificador</span>
+                <span class="font-mono font-semibold text-emerald-700">${result.expectedCheckDigit} (Correcto)</span>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        const reasonText = !result.isPrefixValid 
+          ? `El prefijo "${result.prefix}" no corresponde a un tipo válido de ARCA.`
+          : `El dígito verificador ingresado es ${result.inputCheckDigit}, pero debería ser ${result.expectedCheckDigit}.`;
+
+        validationResultDiv.innerHTML = `
+          <div class="p-4 sm:p-5 rounded-xl bg-red-50/70 border border-red-200 transition-all">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3.5 mb-3.5 border-b border-red-200/70">
+              <div class="flex items-center gap-2.5">
+                <span class="w-6 h-6 rounded-full bg-red-600 text-white flex items-center justify-center shrink-0">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                  </svg>
+                </span>
+                <div>
+                  <span class="font-semibold text-red-950 text-base block">CUIT / CUIL Inválido</span>
+                  <span class="text-xs text-red-800">${reasonText}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+              <div class="bg-white/80 p-3 rounded-lg border border-red-100">
+                <span class="block text-xs text-[#5c5c55] mb-0.5">Tipo detectado</span>
+                <span class="font-medium text-[#181815]">${result.entityType}</span>
+              </div>
+              <div class="bg-white/80 p-3 rounded-lg border border-red-100">
+                <span class="block text-xs text-[#5c5c55] mb-0.5">DNI / Número base</span>
+                <span class="font-mono font-semibold text-[#181815]">${result.dniFormatted}</span>
+              </div>
+              <div class="bg-white/80 p-3 rounded-lg border border-red-100">
+                <span class="block text-xs text-[#5c5c55] mb-0.5">Verificador ingresado vs esperado</span>
+                <span class="font-mono font-semibold text-red-700">${result.inputCheckDigit} <span class="text-[#5c5c55] font-normal">vs</span> <span class="text-emerald-700">${result.expectedCheckDigit}</span></span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // Evento de escritura / pegado en tiempo real
+    cuitInput.addEventListener('input', (e) => {
+      const formatted = formatCuitString(e.target.value);
+      e.target.value = formatted;
+
+      if (formatted.length > 0) {
+        clearCuitBtn.classList.remove('hidden');
+      } else {
+        clearCuitBtn.classList.add('hidden');
+      }
+
+      const result = validateCuitAlgorithm(formatted);
+      renderValidationResult(result, false);
+    });
+
+    // Botón manual "Verificar ahora"
+    function handleManualValidate() {
+      const result = validateCuitAlgorithm(cuitInput.value);
+      renderValidationResult(result, true);
+    }
+
+    // Limpiar caja de validación
+    function clearValidation() {
+      cuitInput.value = '';
+      clearCuitBtn.classList.add('hidden');
+      validationResultDiv.classList.add('hidden');
+      validationResultDiv.innerHTML = '';
+      cuitInput.focus();
+    }
+
+    // Botón "Probar con este CUIT"
+    function tryExampleCuit() {
+      if (document.getElementById('panel-validar').classList.contains('hidden')) {
+        switchMode('validar');
+      }
+      cuitInput.value = '20-12345678-6';
+      clearCuitBtn.classList.remove('hidden');
+      const result = validateCuitAlgorithm('20-12345678-6');
+      renderValidationResult(result, true);
+      cuitInput.focus();
+    }
+
+    /**
+     * Alternar entre pestañas 'Validar' y 'Generar'
+     */
+    function switchMode(mode) {
+      const tabValidar = document.getElementById('tab-validar');
+      const tabGenerar = document.getElementById('tab-generar');
+      const panelValidar = document.getElementById('panel-validar');
+      const panelGenerar = document.getElementById('panel-generar');
+      const exampleSection = document.getElementById('example-section');
+      const mainLabel = document.getElementById('main-input-label');
+
+      if (mode === 'validar') {
+        tabValidar.className = 'px-4 py-1.5 text-sm font-medium rounded-lg transition-all duration-150 bg-white text-[#181815] shadow-[0_1px_2px_rgba(0,0,0,0.06)]';
+        tabValidar.setAttribute('aria-selected', 'true');
+        tabGenerar.className = 'px-4 py-1.5 text-sm font-medium rounded-lg transition-all duration-150 text-[#66665e] hover:text-[#181815]';
+        tabGenerar.setAttribute('aria-selected', 'false');
+
+        panelValidar.classList.remove('hidden');
+        exampleSection.classList.remove('hidden');
+        panelGenerar.classList.add('hidden');
+        mainLabel.textContent = 'CUIT o CUIL';
+      } else {
+        tabGenerar.className = 'px-4 py-1.5 text-sm font-medium rounded-lg transition-all duration-150 bg-white text-[#181815] shadow-[0_1px_2px_rgba(0,0,0,0.06)]';
+        tabGenerar.setAttribute('aria-selected', 'true');
+        tabValidar.className = 'px-4 py-1.5 text-sm font-medium rounded-lg transition-all duration-150 text-[#66665e] hover:text-[#181815]';
+        tabValidar.setAttribute('aria-selected', 'false');
+
+        panelGenerar.classList.remove('hidden');
+        panelValidar.classList.add('hidden');
+        exampleSection.classList.add('hidden');
+        mainLabel.textContent = 'Generador de CUIT / CUIL';
+      }
+    }
+
+    /**
+     * Lógica del Generador de CUIT/CUIL a partir de Prefijo + DNI
+     */
+    let currentGeneratedCuit = '';
+
+    function generateCuit() {
+      const typeSelect = document.getElementById('gen-type');
+      const dniInput = document.getElementById('gen-dni');
+      const display = document.getElementById('generated-cuit-display');
+      const note = document.getElementById('generated-cuit-note');
+      const copyBtn = document.getElementById('copy-generated-btn');
+
+      // Sanitizar solo números
+      const cleanDni = dniInput.value.replace(/\D/g, '').slice(0, 8);
+      dniInput.value = cleanDni;
+
+      if (cleanDni.length < 7) {
+        currentGeneratedCuit = '';
+        display.textContent = '-- -------- -';
+        display.className = 'font-mono text-2xl sm:text-3xl font-medium tracking-wider text-[#66665e]';
+        note.textContent = 'Ingresá un número de 7 u 8 dígitos para calcular el dígito verificador.';
+        copyBtn.disabled = true;
+        return;
+      }
+
+      // Rellenar con cero a la izquierda si tiene 7 dígitos
+      const paddedDni = cleanDni.padStart(8, '0');
+      let prefix = typeSelect.value;
+      let firstTen = prefix + paddedDni;
+
+      // Algoritmo ARCA: calcular resto de suma ponderada
+      let sum = 0;
+      for (let i = 0; i < 10; i++) {
+        sum += parseInt(firstTen[i], 10) * MULTIPLIERS[i];
+      }
+      const remainder = sum % 11;
+      let checkDigit;
+      let adjustmentNote = '';
+
+      // Manejo de casos especiales ARCA cuando resto == 1
+      if (remainder === 0) {
+        checkDigit = 0;
+      } else if (remainder === 1) {
+        if (prefix === '20') {
+          prefix = '23';
+          checkDigit = 9;
+          adjustmentNote = ' (Prefijo ajustado automáticamente a 23 por regla de ARCA)';
+        } else if (prefix === '27') {
+          prefix = '23';
+          checkDigit = 4;
+          adjustmentNote = ' (Prefijo ajustado automáticamente a 23 por regla de ARCA)';
+        } else if (prefix === '30') {
+          prefix = '33';
+          checkDigit = 9;
+          adjustmentNote = ' (Prefijo ajustado automáticamente a 33 por regla de ARCA)';
+        } else {
+          checkDigit = 9;
+        }
+      } else {
+        checkDigit = 11 - remainder;
+      }
+
+      currentGeneratedCuit = `${prefix}-${paddedDni}-${checkDigit}`;
+      display.textContent = currentGeneratedCuit;
+      display.className = 'font-mono text-2xl sm:text-3xl font-semibold tracking-wider text-[#181815]';
+      note.textContent = `Dígito verificador calculado: ${checkDigit}${adjustmentNote}`;
+      copyBtn.disabled = false;
+    }
+
+    function copyGeneratedCuit() {
+      if (!currentGeneratedCuit) return;
+      copyText(currentGeneratedCuit, `Copiado: ${currentGeneratedCuit}`);
+    }
+
+    /**
+     * Función segura para copiar texto al portapapeles (compatible con iframes)
+     */
+    function copyText(text, successMsg) {
+      const tempInput = document.createElement('textarea');
+      tempInput.value = text;
+      tempInput.style.position = 'fixed';
+      tempInput.style.opacity = '0';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (err) {
+        showToast('No se pudo copiar automáticamente');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    let toastTimeout;
+    function showToast(message) {
+      const toast = document.getElementById('toast-notification');
+      const toastMsg = document.getElementById('toast-message');
+      toastMsg.textContent = message;
+      
+      toast.classList.remove('translate-y-16', 'opacity-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('translate-y-16', 'opacity-0');
+      }, 2600);
+    }
+  </script>
+
+  <!-- Lógica de subida directa a Vercel Blob (hasta 20 MB, sin previsualizar ni validar tipo imagen) -->
+  <script type="module">
+    import { upload } from 'https://esm.sh/@vercel/blob/client';
+
+    const MAX_BYTES = 20 * 1024 * 1024;
+    const fileInput = document.getElementById('cuit-file-input');
+    const uploadBtn = document.getElementById('upload-cuit-btn');
+    const statusEl = document.getElementById('upload-status');
+
+    uploadBtn.addEventListener('click', async () => {
+      const file = fileInput.files?.[0];
+
+      if (!file) {
+        statusEl.textContent = 'Seleccioná un archivo primero.';
+        return;
+      }
+
+      if (file.size > MAX_BYTES) {
+        statusEl.textContent = 'El archivo supera el límite de 20 MB.';
+        return;
+      }
+
+      try {
+        uploadBtn.disabled = true;
+        statusEl.textContent = 'Subiendo archivo...';
+
+        const blob = await upload(file.name, file, {
+          access: 'public',
+          handleUploadUrl: '/api/upload',
+        });
+
+        statusEl.innerHTML = `Archivo guardado: <a href="${blob.url}" target="_blank" rel="noopener noreferrer" class="underline font-medium">${blob.pathname}</a>`;
+      } catch (error) {
+        statusEl.textContent = `Error al subir: ${error.message}`;
+      } finally {
+        uploadBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
